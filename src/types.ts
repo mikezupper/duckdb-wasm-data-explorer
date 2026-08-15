@@ -12,7 +12,13 @@ export interface InitMetrics {
     instantiateMs: number;
 }
 
+export interface SeedMetrics {
+    insertedRows: number;
+    seedMs: number;
+}
+
 /** Contract for everything db-worker.ts exposes over Comlink. */
 export interface DbWorkerApi {
     init(): Promise<InitMetrics>;
+    seedRandom(items: string[], startISO: string, endISO: string, rows: number): Promise<SeedMetrics>;
 }

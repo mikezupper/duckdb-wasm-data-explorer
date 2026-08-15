@@ -8,7 +8,7 @@
 // Without it, all of that would run on the main thread.
 import { expose } from "comlink";
 import * as duckdb from "@duckdb/duckdb-wasm";
-import type { DbWorkerApi, InitMetrics } from "./types.js";
+import type { DbWorkerApi, InitMetrics, SeedMetrics } from "./types.js";
 
 let db: duckdb.AsyncDuckDB;
 let conn: duckdb.AsyncDuckDBConnection;
@@ -43,6 +43,10 @@ async function init(): Promise<InitMetrics> {
 
         conn = await db.connect();
 
+        // Idempotent: the table outlives a reload once the database is a file
+        // rather than memory, which is the next lesson's job.
+        await conn.query(`CREATE TABLE IF NOT EXISTS sales (date DATE, item VARCHAR, amount INT);`);
+
         const versionRows = (await conn.query(`PRAGMA version;`)).toArray();
         const duckdbVersion = String(versionRows[0]?.library_version ?? 'unknown');
 
@@ -54,6 +58,46 @@ async function init(): Promise<InitMetrics> {
     }
 }
 
+function randInt(min: number, max: number): number {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function randDateISO(startISO: string, endISO: string): string {
+    const start = new Date(startISO).getTime();
+    const end = new Date(endISO).getTime();
+    const t = start + Math.random() * (end - start);
+    return new Date(t).toISOString().split("T")[0];
+}
+
+// One INSERT with 20,000 tuples, not 20,000 INSERTs. Each round trip to the
+// engine costs more than the row it carries, so the statement is assembled as
+// text and sent once. Every value here is generated a few lines above — the
+// moment any of it came from a user, this would have to become a prepared
+// statement instead, which is exactly what the query path does from lesson 5.
+async function seedRandom(items: string[], startISO: string, endISO: string, rows: number): Promise<SeedMetrics> {
+    try {
+        console.log(`DB Worker: Seeding ${rows} random rows...`);
+        const t0 = performance.now();
+        const values: string[] = [];
+        for (let i = 0; i < rows; i++) {
+            const item = items[randInt(0, items.length - 1)];
+            const amount = randInt(5, 45);
+            const d = randDateISO(startISO, endISO);
+            values.push(`('${d}','${item}',${amount})`);
+        }
+        if (values.length) {
+            await conn.query(`INSERT INTO sales VALUES ${values.join(",")};`);
+        }
+        const seedMs = performance.now() - t0;
+        console.log(`DB Worker: Inserted ${values.length} rows in ${seedMs.toFixed(0)}ms.`);
+        return { insertedRows: values.length, seedMs };
+    } catch (error) {
+        console.error('DB Worker: Seed failed:', error);
+        throw error;
+    }
+}
+
 expose({
     init,
+    seedRandom,
 } satisfies DbWorkerApi);
