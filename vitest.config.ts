@@ -17,7 +17,7 @@ export default defineConfig({
         // Pre-bundle these up front. Discovering them mid-run makes Vite
         // reload the page in the middle of a test file, which shows up as
         // flakiness that has nothing to do with your code.
-        include: ['@lit-labs/signals', 'lit', '@lit/task', 'comlink', 'd3'],
+        include: ['@lit-labs/signals', 'lit', 'lit/decorators.js', '@lit/task', 'comlink', 'd3'],
         esbuildOptions: {
             target: 'esnext',
             supported: { 'top-level-await': true },
