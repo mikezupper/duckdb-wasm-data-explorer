@@ -4,11 +4,13 @@
 // Note that this creates a *second* worker: DuckDB brings its own, and this
 // one wraps it. That looks redundant until you remember what runs where —
 // the engine runs in DuckDB's worker, and our code (SQL assembly, Arrow
-// decoding, row mapping, and soon a 20,000-row insert) runs in this one.
-// Without it, all of that would run on the main thread.
+// decoding, row mapping, and a 20,000-row insert) runs in this one. Without
+// it, all of that would run on the main thread.
 import { expose } from "comlink";
 import * as duckdb from "@duckdb/duckdb-wasm";
-import type { DbWorkerApi, InitMetrics, SeedMetrics, StorageInfo } from "./types.js";
+import type {
+    DbWorkerApi, InitMetrics, SalesRow, SeedMetrics, SortColumn, SortDirection, StorageInfo,
+} from "./types.js";
 
 const OPFS_PATH = 'opfs://sales-demo.duckdb';
 
@@ -27,6 +29,14 @@ const DUCKDB_BUNDLES: duckdb.DuckDBBundles = {
     },
 };
 
+// Arrow hands DATE columns back as Date objects or epoch numbers depending on
+// the bundle; normalize to an ISO date string at the boundary.
+function toISODate(value: unknown): string {
+    if (typeof value === 'string') return value;
+    const date = value instanceof Date ? value : new Date(Number(value));
+    return date.toISOString().split('T')[0];
+}
+
 async function init(): Promise<InitMetrics> {
     try {
         console.log('DB Worker: Initializing DuckDB...');
@@ -38,6 +48,7 @@ async function init(): Promise<InitMetrics> {
         const logger = new duckdb.ConsoleLogger();
         db = new duckdb.AsyncDuckDB(logger, worker);
 
+        // Instantiate the engine
         await db.instantiate(bundle.mainModule);
         const instantiateMs = performance.now() - tInstantiate;
         const bundleKind: InitMetrics['bundle'] =
@@ -121,6 +132,19 @@ async function seedRandom(items: string[], startISO: string, endISO: string, row
     }
 }
 
+async function resetData(): Promise<void> {
+    await conn.query('DELETE FROM sales;');
+    await conn.query('CHECKPOINT;');
+}
+
+async function getStorageInfo(): Promise<StorageInfo> {
+    if ('storage' in navigator && navigator.storage?.estimate) {
+        const estimate = await navigator.storage.estimate();
+        return { usageBytes: estimate.usage ?? null, quotaBytes: estimate.quota ?? null };
+    }
+    return { usageBytes: null, quotaBytes: null };
+}
+
 // Shared filter clause with bound parameters; an empty fruits array means all
 // items. Values are bound via prepared statements — never interpolated.
 function filterClause(fruits: string[]): string {
@@ -156,17 +180,32 @@ async function countRows(startISO: string, endISO: string, fruits: string[]): Pr
     }
 }
 
-async function resetData(): Promise<void> {
-    await conn.query('DELETE FROM sales;');
-    await conn.query('CHECKPOINT;');
-}
+// Sort columns are interpolated into SQL, so they pass through a whitelist —
+// never the raw client string.
+const SORT_COLUMNS: Record<SortColumn, string> = { date: 'date', item: 'item', amount: 'amount' };
 
-async function getStorageInfo(): Promise<StorageInfo> {
-    if ('storage' in navigator && navigator.storage?.estimate) {
-        const estimate = await navigator.storage.estimate();
-        return { usageBytes: estimate.usage ?? null, quotaBytes: estimate.quota ?? null };
+async function queryPaginated(
+    startISO: string,
+    endISO: string,
+    fruits: string[],
+    limit: number,
+    offset: number,
+    sortColumn: SortColumn,
+    sortDirection: SortDirection,
+): Promise<SalesRow[]> {
+    try {
+        const orderBy = SORT_COLUMNS[sortColumn] ?? 'date';
+        const direction = sortDirection === 'desc' ? 'DESC' : 'ASC';
+        const rows = await runPrepared(
+            `SELECT date, item, amount FROM sales WHERE ${filterClause(fruits)}
+             ORDER BY ${orderBy} ${direction}, date ASC LIMIT ? OFFSET ?`,
+            [startISO, endISO, ...fruits, limit, offset],
+        );
+        return rows.map((r): SalesRow => [toISODate(r.date), String(r.item), Number(r.amount)]);
+    } catch (error) {
+        console.error('DB Worker: Paginated query failed:', error);
+        throw error;
     }
-    return { usageBytes: null, quotaBytes: null };
 }
 
 expose({
@@ -175,4 +214,5 @@ expose({
     resetData,
     getStorageInfo,
     countRows,
+    queryPaginated,
 } satisfies DbWorkerApi);

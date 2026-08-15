@@ -5,6 +5,12 @@
 // the other, so the contract is the only place a mismatch can be caught —
 // and TypeScript catches it at compile time.
 
+/** One sales record as rendered in the table: [date, item, amount]. */
+export type SalesRow = [date: string, item: string, amount: number];
+
+export type SortColumn = 'date' | 'item' | 'amount';
+export type SortDirection = 'asc' | 'desc';
+
 /** Timings and environment facts captured while bringing DuckDB up. */
 export interface InitMetrics {
     bundle: 'eh' | 'mvp';
@@ -38,4 +44,13 @@ export interface DbWorkerApi {
     resetData(): Promise<void>;
     getStorageInfo(): Promise<StorageInfo>;
     countRows(startISO: string, endISO: string, fruits: string[]): Promise<number>;
+    queryPaginated(
+        startISO: string,
+        endISO: string,
+        fruits: string[],
+        limit: number,
+        offset: number,
+        sortColumn: SortColumn,
+        sortDirection: SortDirection,
+    ): Promise<SalesRow[]>;
 }

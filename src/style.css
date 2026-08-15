@@ -33,6 +33,70 @@ h1 {
     color: color-mix(in oklab, var(--fg) 65%, transparent);
 }
 
+.panel {
+    margin-block-start: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--muted);
+    border-radius: 0.5rem;
+}
+
+.panel h2 {
+    margin-block: 0 0.75rem;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: color-mix(in oklab, var(--fg) 65%, transparent);
+}
+
+table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+th, td {
+    padding: 0.4rem 0.6rem;
+    text-align: start;
+    border-block-end: 1px solid var(--muted);
+}
+
+th button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+th button:hover {
+    color: var(--accent);
+}
+
+.pager {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    margin-block-start: 0.75rem;
+    font-size: 0.875rem;
+}
+
+button {
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--muted);
+    border-radius: 0.375rem;
+    background: light-dark(#fff, #22252c);
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+button:hover {
+    border-color: var(--accent);
+}
+
 #out {
     margin: 0;
     padding: 1rem;

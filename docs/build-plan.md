@@ -136,8 +136,10 @@ the unfiltered total and matches the same query typed by hand.
 change regardless of how many items are selected; why `ORDER BY` **cannot** be
 a bound parameter and needs a whitelist map instead; normalizing Arrow's `DATE`
 values — sometimes `Date`, sometimes epoch numbers, depending on the bundle.
-**Done when:** the scaffold table pages forward and back, and the final page of
-a multi-item filter holds the arithmetically correct number of rows.
+**Done when:** the scaffold table pages forward and back, the page count equals
+`ceil(rows / size)`, and sorting by amount puts the seed's extremes (5 and 45)
+at the top in each direction. The scaffolding has no filter controls, so the
+multi-item pagination check belongs to `ui-09`, not here.
 
 ### engine-07 — Aggregates and window functions
 **Modify:** `src/types.ts` (`ChartDatum`, `DailyDatum`), `src/db-worker.ts`,
