@@ -2,3 +2,6 @@ node_modules/
 .env
 .idea/
 dist/
+test-results/
+playwright-report/
+blob-report/

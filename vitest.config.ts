@@ -28,6 +28,11 @@ export default defineConfig({
         supported: { 'top-level-await': true },
     },
     test: {
+        // Two runners live in this repo and their default file patterns
+        // overlap: without this, vitest picks up e2e/*.spec.ts, imports
+        // @playwright/test, and dies trying to bundle a Node-only package for
+        // the browser. Each runner owns one directory.
+        include: ['test/**/*.test.ts'],
         // No jsdom option here, and there could not be one: these tests need
         // real Workers, real WebAssembly, real OPFS, and real shadow DOM.
         browser: {
