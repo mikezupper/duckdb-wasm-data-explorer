@@ -10,6 +10,11 @@ export interface InitMetrics {
     bundle: 'eh' | 'mvp';
     duckdbVersion: string;
     instantiateMs: number;
+    openMs: number;
+    /** True when the database file lives in OPFS and survives reloads. */
+    persistent: boolean;
+    /** Rows already present when the database was opened (0 = needs seeding). */
+    existingRows: number;
 }
 
 export interface SeedMetrics {
@@ -17,8 +22,16 @@ export interface SeedMetrics {
     seedMs: number;
 }
 
+export interface StorageInfo {
+    usageBytes: number | null;
+    quotaBytes: number | null;
+}
+
 /** Contract for everything db-worker.ts exposes over Comlink. */
 export interface DbWorkerApi {
     init(): Promise<InitMetrics>;
     seedRandom(items: string[], startISO: string, endISO: string, rows: number): Promise<SeedMetrics>;
+    /** Deletes all rows (and checkpoints) so the demo can be reseeded. */
+    resetData(): Promise<void>;
+    getStorageInfo(): Promise<StorageInfo>;
 }

@@ -8,7 +8,9 @@
 // Without it, all of that would run on the main thread.
 import { expose } from "comlink";
 import * as duckdb from "@duckdb/duckdb-wasm";
-import type { DbWorkerApi, InitMetrics, SeedMetrics } from "./types.js";
+import type { DbWorkerApi, InitMetrics, SeedMetrics, StorageInfo } from "./types.js";
+
+const OPFS_PATH = 'opfs://sales-demo.duckdb';
 
 let db: duckdb.AsyncDuckDB;
 let conn: duckdb.AsyncDuckDBConnection;
@@ -41,17 +43,37 @@ async function init(): Promise<InitMetrics> {
         const bundleKind: InitMetrics['bundle'] =
             bundle.mainModule.includes('duckdb-eh') ? 'eh' : 'mvp';
 
-        conn = await db.connect();
+        // Open a persistent database file in OPFS so seeded data survives
+        // reloads; fall back to in-memory where OPFS is unavailable (or the
+        // file is locked by another tab).
+        const tOpen = performance.now();
+        let persistent = true;
+        try {
+            await db.open({
+                path: OPFS_PATH,
+                accessMode: duckdb.DuckDBAccessMode.READ_WRITE,
+            });
+        } catch (error) {
+            console.warn('DB Worker: OPFS unavailable, using in-memory database:', error);
+            persistent = false;
+            await db.open({});
+        }
 
-        // Idempotent: the table outlives a reload once the database is a file
-        // rather than memory, which is the next lesson's job.
+        conn = await db.connect();
+        const openMs = performance.now() - tOpen;
+
+        // Create table if it doesn't exist (idempotent)
         await conn.query(`CREATE TABLE IF NOT EXISTS sales (date DATE, item VARCHAR, amount INT);`);
 
         const versionRows = (await conn.query(`PRAGMA version;`)).toArray();
         const duckdbVersion = String(versionRows[0]?.library_version ?? 'unknown');
 
-        console.log(`DB Worker: Ready (DuckDB ${duckdbVersion}).`);
-        return { bundle: bundleKind, duckdbVersion, instantiateMs };
+        const existingRows = Number(
+            (await conn.query(`SELECT COUNT(*) AS c FROM sales;`)).toArray()[0].c
+        );
+
+        console.log(`DB Worker: Ready (${persistent ? 'OPFS' : 'in-memory'}, ${existingRows} existing rows).`);
+        return { bundle: bundleKind, duckdbVersion, instantiateMs, openMs, persistent, existingRows };
     } catch (error) {
         console.error('DB Worker: Init failed:', error);
         throw error;
@@ -87,6 +109,8 @@ async function seedRandom(items: string[], startISO: string, endISO: string, row
         }
         if (values.length) {
             await conn.query(`INSERT INTO sales VALUES ${values.join(",")};`);
+            // Flush to the OPFS file so the data survives reloads
+            await conn.query('CHECKPOINT;');
         }
         const seedMs = performance.now() - t0;
         console.log(`DB Worker: Inserted ${values.length} rows in ${seedMs.toFixed(0)}ms.`);
@@ -97,7 +121,22 @@ async function seedRandom(items: string[], startISO: string, endISO: string, row
     }
 }
 
+async function resetData(): Promise<void> {
+    await conn.query('DELETE FROM sales;');
+    await conn.query('CHECKPOINT;');
+}
+
+async function getStorageInfo(): Promise<StorageInfo> {
+    if ('storage' in navigator && navigator.storage?.estimate) {
+        const estimate = await navigator.storage.estimate();
+        return { usageBytes: estimate.usage ?? null, quotaBytes: estimate.quota ?? null };
+    }
+    return { usageBytes: null, quotaBytes: null };
+}
+
 expose({
     init,
     seedRandom,
+    resetData,
+    getStorageInfo,
 } satisfies DbWorkerApi);
