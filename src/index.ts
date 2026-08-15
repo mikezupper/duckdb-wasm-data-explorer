@@ -1,13 +1,17 @@
-// index.ts - The page, now reading a store instead of local variables.
+// index.ts - The page. Controls call actions; nothing calls the database.
 //
-// This is still scaffolding: it renders by hand and refreshes by hand. What
-// changed is where the truth lives. Nothing below owns any state — the store
-// does, and every control goes through an action.
+// The runner watches the store and queries when it changes, so every control
+// below is now a one-liner. Rendering is still manual, and it needs a watcher
+// of its own — the same dance the runner does, written a second time. That
+// duplication is the argument for the next lesson: Lit components watch the
+// signals they read, and this whole block disappears.
+import { Signal } from '@lit-labs/signals';
 import { bootstrapDb } from './state/bootstrap.js';
+import { startQueryRunner } from './state/query-runner.js';
 import {
-    chartData, dateRange, initMetrics, pivotData, queryResult, seedMetrics, selectedFruits,
-    setSort, setTableView, stats, storageInfo, tableData, tableView, timeSeries,
-    nextPage, prevPage, currentPage, pageSize, sortColumn, sortDirection,
+    chartData, initMetrics, lastSql, pivotData, seedMetrics, setSort, setTableView, stats,
+    storageInfo, tableData, tableView, timeSeries, nextPage, prevPage,
+    sortColumn, sortDirection,
 } from './state/explorer.js';
 import { db } from './db.js';
 import type { SortColumn, SqlRunResult } from './types.js';
@@ -46,33 +50,7 @@ function fillHead(selector: string, columns: string[]): void {
     }));
 }
 
-// --- The query, still called by hand --------------------------------------
-
-// Every control below calls an action and then calls this. That second half is
-// the part that does not belong here: the store already knows something
-// changed, so something should be watching it. Lesson 2 is that watcher, and
-// deletes every `void refresh()` on the page.
-async function refresh(): Promise<void> {
-    const { startDate, endDate } = dateRange.get();
-    const fruits = selectedFruits.get();
-    const size = pageSize.get();
-    const offset = (currentPage.get() - 1) * size;
-
-    const [totalRows, rows, aggregates, daily, pivot] = await Promise.all([
-        db.countRows(startDate, endDate, fruits),
-        db.queryPaginated(startDate, endDate, fruits, size, offset, sortColumn.get(), sortDirection.get()),
-        db.aggregateForChart(startDate, endDate, fruits),
-        db.aggregateByDate(startDate, endDate, fruits),
-        tableView.get() === 'summary'
-            ? db.pivotByMonth(startDate, endDate, fruits)
-            : Promise.resolve(null),
-    ]);
-
-    queryResult.set({ totalRows, rows, aggregates, daily, pivot });
-    render();
-}
-
-// --- Rendering, still called by hand --------------------------------------
+// --- Rendering --------------------------------------
 
 function render(): void {
     const { totalRecords, dateRangeDays, itemCount } = stats.get();
@@ -98,27 +76,56 @@ function render(): void {
 
     const table = tableData.get();
     fillTable('#rows', table.rows.map(([date, item, amount]) => [date, item, amount.toString()]));
+    document.getElementById('last-sql')!.textContent = Object.entries(lastSql.get())
+        .map(([label, text]) => `-- ${label}\n${text}`)
+        .join('\n\n');
+
     document.getElementById('page-info')!.textContent =
         `Page ${table.currentPage} of ${table.totalPages.toLocaleString()} · ` +
         `${table.rows.length} of ${totalRecords.toLocaleString()} rows · ` +
         `sorted by ${sortColumn.get()} ${sortDirection.get()}`;
 }
 
+// --- Repainting when the store changes -----------------------------------
+
+// The same three moves the query runner makes: read everything you care about
+// inside one computed, watch it, and re-arm in a microtask because the
+// notification arrives synchronously inside the mutation that caused it.
+function repaintOnChange(): void {
+    const view = new Signal.Computed(() => {
+        tableData.get();
+        stats.get();
+        chartData.get();
+        timeSeries.get();
+        pivotData.get();
+        lastSql.get();
+    });
+
+    const watcher = new Signal.subtle.Watcher(() => {
+        queueMicrotask(() => {
+            watcher.watch();
+            view.get();
+            render();
+        });
+    });
+
+    watcher.watch(view);
+    view.get();
+}
+
 // --- Controls -------------------------------------------------------------
 
-document.getElementById('prev')!.addEventListener('click', () => { prevPage(); void refresh(); });
-document.getElementById('next')!.addEventListener('click', () => { nextPage(); void refresh(); });
+document.getElementById('prev')!.addEventListener('click', () => prevPage());
+document.getElementById('next')!.addEventListener('click', () => nextPage());
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-sort]')) {
     button.addEventListener('click', () => {
         setSort(button.dataset.sort as SortColumn);
-        void refresh();
     });
 }
 
 document.getElementById('view-toggle')!.addEventListener('click', () => {
     setTableView(tableView.get() === 'summary' ? 'transactions' : 'summary');
-    void refresh();
 });
 
 // --- The SQL console -----------------------------------------------------
@@ -163,6 +170,9 @@ document.getElementById('explain')!.addEventListener('click', async () => {
 
 // --- Bootstrap -----------------------------------------------------------
 
+startQueryRunner();
+repaintOnChange();
+
 async function main(): Promise<void> {
     await bootstrapDb();
 
@@ -178,12 +188,6 @@ async function main(): Promise<void> {
         : `Restored ${metrics.existingRows.toLocaleString()} rows — no seeding needed.`);
     log(`Origin storage in use: ${formatBytes(storageInfo.get()?.usageBytes ?? null)}.`);
 
-    await refresh();
-
-    const sql = await db.getLastSql();
-    document.getElementById('last-sql')!.textContent = Object.entries(sql)
-        .map(([label, text]) => `-- ${label}\n${text}`)
-        .join('\n\n');
 }
 
 main().catch((error: unknown) => {
