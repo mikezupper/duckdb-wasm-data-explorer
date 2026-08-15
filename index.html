@@ -17,6 +17,8 @@
 
     <pre id="out" aria-live="polite">Starting…</pre>
 
+    <p class="note" id="summary"></p>
+
     <section class="panel">
         <h2>Totals by item</h2>
         <table id="totals">
@@ -44,7 +46,7 @@
         <p class="note" id="daily-note"></p>
     </section>
 
-    <section class="panel">
+    <section class="panel" id="pivot-panel" hidden>
         <h2>Item by month</h2>
         <table id="pivot">
             <thead><tr></tr></thead>
@@ -68,6 +70,7 @@
             <button type="button" id="prev">← Previous</button>
             <span id="page-info" aria-live="polite"></span>
             <button type="button" id="next">Next →</button>
+            <button type="button" id="view-toggle">Toggle summary view</button>
         </div>
     </section>
 

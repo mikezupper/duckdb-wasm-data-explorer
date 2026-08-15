@@ -13,6 +13,11 @@ export interface ChartDatum {
     amount: number;
 }
 
+export interface DateRange {
+    startDate: string; // ISO date, e.g. "2025-01-01"
+    endDate: string;
+}
+
 /** One day's aggregates for the time series, sparklines, and heatmap. */
 export interface DailyDatum {
     date: string;
@@ -40,6 +45,15 @@ export interface PivotResult {
 
 export type SortColumn = 'date' | 'item' | 'amount';
 export type SortDirection = 'asc' | 'desc';
+
+export interface QueryResult {
+    totalRows: number;
+    rows: SalesRow[];
+    aggregates: ChartDatum[];
+    daily: DailyDatum[];
+    /** Present only when the table's summary view is active. */
+    pivot: PivotResult | null;
+}
 
 /** Timings and environment facts captured while bringing DuckDB up. */
 export interface InitMetrics {
