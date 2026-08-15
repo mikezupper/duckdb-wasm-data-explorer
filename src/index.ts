@@ -17,6 +17,8 @@ import './components/date-range-slider.js';
 import './components/chart-section.js';
 import './components/time-series-chart.js';
 import './components/calendar-heatmap.js';
+import './components/sql-console.js';
+import './components/perf-panel.js';
 
 startQueryRunner();
 
