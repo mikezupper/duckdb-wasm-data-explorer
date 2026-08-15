@@ -1,0 +1,23 @@
+{
+  "name": "duckdb-wasm-data-explorer",
+  "version": "1.0.0",
+  "description": "A local-first sales analytics dashboard: DuckDB WASM in a worker, Lit web components, TC39 signals.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "serve": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "^1.30.0",
+    "vite-plugin-top-level-await": "^1.6.0",
+    "vite-plugin-wasm": "^3.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^7.0.5"
+  }
+}

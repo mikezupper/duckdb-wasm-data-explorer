@@ -1,0 +1,46 @@
+/* style.css - Deliberately plain while the engine is the subject. The design
+   system arrives in its own lesson, once there are components to dress. */
+
+:root {
+    color-scheme: light dark;
+    --fg: light-dark(#1a1c20, #e8eaed);
+    --bg: light-dark(#fbfbfc, #16181c);
+    --muted: light-dark(#d9dbe0, #2c3038);
+    --accent: light-dark(#2f5bd8, #7aa2ff);
+    font-family: system-ui, sans-serif;
+}
+
+body {
+    margin: 0;
+    padding: 2rem 1.5rem;
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.5;
+}
+
+.scaffold {
+    max-inline-size: 70rem;
+    margin-inline: auto;
+}
+
+h1 {
+    margin-block: 0 0.25rem;
+    font-size: 1.75rem;
+}
+
+.subtitle {
+    margin-block: 0 1.5rem;
+    color: color-mix(in oklab, var(--fg) 65%, transparent);
+}
+
+#out {
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid var(--muted);
+    border-radius: 0.5rem;
+    background: light-dark(#fff, #1c1f25);
+    font-family: ui-monospace, monospace;
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    overflow-x: auto;
+}
