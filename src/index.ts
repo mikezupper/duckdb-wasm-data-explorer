@@ -8,5 +8,6 @@ import { startQueryRunner } from './state/query-runner.js';
 
 import './components/db-status.js';
 import './components/stat-card.js';
+import './components/multi-select-dropdown.js';
 
 startQueryRunner();

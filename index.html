@@ -26,6 +26,16 @@
             compiled to WebAssembly — holds 20,000 sales records in private browser storage (OPFS)
             and answers every query locally.
         </p>
+        <section class="filters-card card" aria-labelledby="filters-heading">
+            <h2 id="filters-heading">Filters <info-tip text="Every control feeds a reactive signal store. Changes are debounced (150 ms) and re-run the dashboard's SQL in a DuckDB Web Worker."></info-tip></h2>
+            <p class="section-desc">
+                Pick specific items — every panel re-queries the database as you choose.
+            </p>
+            <div class="filters-row">
+                <multi-select-dropdown></multi-select-dropdown>
+            </div>
+        </section>
+
         <section class="stats" aria-labelledby="stats-heading">
             <h2 id="stats-heading" class="visually-hidden">Summary</h2>
             <p class="section-desc">

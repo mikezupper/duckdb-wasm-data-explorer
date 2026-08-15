@@ -230,11 +230,16 @@ skeletons before the first result lands.
 **Modify:** `index.html`, `src/index.ts`, `src/style.css`
 **Teaches:** the Popover API giving light dismiss, Escape, and top-layer
 stacking for free — deleting the open/close state, the document click listener,
-and the z-index entirely; CSS anchor positioning with `position-try-fallbacks`;
-`@starting-style` for entry animation; syncing `aria-expanded` on the invoker,
-which the platform does not yet do for you.
+and the z-index entirely; CSS anchor positioning with a `@beforetoggle`
+measurement fallback; `@starting-style` for entry animation; the "All Items"
+checkbox as a tri-state parent over the individual boxes.
 **Done when:** the dropdown opens and closes by click, outside click, and
-Escape, and selecting items moves every number on the page.
+Escape, and selecting two items drops Total Records to roughly a quarter of
+20,000.
+**Verified gap — do not claim otherwise:** the invoker carries `popovertarget`
+but never sets `aria-expanded`, so a screen reader is not told the panel
+expanded. The platform does not do this for you. This is the lesson's
+**challenge**, not something the shipped code already solves.
 
 ### ui-06 — The dual-handle slider and a reset that appears
 **Write:** `src/components/date-range-slider.ts`

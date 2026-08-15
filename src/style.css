@@ -119,6 +119,33 @@
         opacity: 0.75;
     }
 
+    .card {
+        padding: 1rem 1.25rem;
+        border: 1px solid var(--muted);
+        border-radius: var(--radius);
+        background: var(--panel);
+        box-shadow: var(--shadow);
+    }
+
+    .filters-card {
+        margin-block-end: 1.5rem;
+    }
+
+    .filters-card h2 {
+        display: flex;
+        gap: 0.4rem;
+        align-items: center;
+        margin-block: 0 0.5rem;
+        font-size: 1rem;
+    }
+
+    .filters-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: end;
+    }
+
     .stats {
         margin-block-end: 1.5rem;
     }
