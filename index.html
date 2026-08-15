@@ -70,6 +70,38 @@
             <button type="button" id="next">Next →</button>
         </div>
     </section>
+
+    <section class="panel">
+        <h2>SQL console</h2>
+        <p class="note">
+            The database is right here. Ask it anything — this is the same connection
+            every panel above runs on.
+        </p>
+        <label class="visually-hidden" for="sql">SQL to run</label>
+        <textarea id="sql" rows="4" spellcheck="false">SELECT item, COUNT(*) AS sales, SUM(amount) AS total
+FROM sales
+GROUP BY item
+ORDER BY total DESC;</textarea>
+        <div class="pager">
+            <button type="button" id="run">Run</button>
+            <button type="button" id="explain">EXPLAIN ANALYZE</button>
+            <span id="console-status" aria-live="polite"></span>
+        </div>
+        <table id="console-results">
+            <thead><tr></tr></thead>
+            <tbody></tbody>
+        </table>
+        <pre id="console-plan" hidden></pre>
+    </section>
+
+    <section class="panel">
+        <h2>The SQL behind each panel</h2>
+        <p class="note">
+            Every query above went through a prepared statement. This is the same SQL
+            with its parameters written back in, so you can read it.
+        </p>
+        <pre id="last-sql"></pre>
+    </section>
 </main>
 
 <script type="module" src="./src/index.ts"></script>

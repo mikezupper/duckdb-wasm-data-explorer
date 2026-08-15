@@ -170,8 +170,12 @@ results that would otherwise lock the tab; reading `EXPLAIN ANALYZE` output;
 `getLastSql()` surfacing the SQL behind every query the app has run.
 **Done when:** `SELEC * FROM sales` renders DuckDB's error verbatim, a valid
 query returns rows with a timing, and `EXPLAIN ANALYZE` prints a plan tree.
-**Invariant:** `src/db-worker.ts`, `src/types.ts`, `src/db.ts`, and
-`src/config.ts` now match `final-snapshot` exactly. Verify before tagging.
+**Invariant:** `src/db-worker.ts`, `src/db.ts`, and `src/config.ts` match
+`final-snapshot` exactly and are never edited again. `src/types.ts` matches
+except for `DateRange` and `QueryResult`, which are state shapes the store
+assembles rather than anything the worker returns — they land in `ui-01`,
+where they are first used. Verify all four with `git diff final-snapshot --`
+before tagging.
 
 ---
 

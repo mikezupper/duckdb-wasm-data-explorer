@@ -23,6 +23,15 @@ export interface DailyDatum {
     ma7: number;
 }
 
+/** Result of a free-form SQL Console query. */
+export interface SqlRunResult {
+    columns: string[];
+    rows: (string | number | null)[][];
+    ms: number;
+    truncated: boolean;
+    error: string | null;
+}
+
 /** Item × month pivot for the table's summary view. */
 export interface PivotResult {
     columns: string[];
@@ -77,4 +86,12 @@ export interface DbWorkerApi {
     aggregateForChart(startISO: string, endISO: string, fruits: string[]): Promise<ChartDatum[]>;
     aggregateByDate(startISO: string, endISO: string, fruits: string[]): Promise<DailyDatum[]>;
     pivotByMonth(startISO: string, endISO: string, fruits: string[]): Promise<PivotResult>;
+    /** The SQL behind each dashboard query, with parameters inlined. */
+    getLastSql(): Promise<Record<string, string>>;
+    /** Free-form SQL for the console panel; errors return, never throw. */
+    runQuery(sql: string): Promise<SqlRunResult>;
+    /** EXPLAIN ANALYZE of arbitrary SQL; errors return as the string. */
+    explainQuery(sql: string): Promise<string>;
+    vacuum(): Promise<void>;
+    checkpoint(): Promise<void>;
 }

@@ -6,7 +6,7 @@
 // course throws all of it away and builds a real interface.
 import { db } from './db.js';
 import { DATE_MAX, DATE_MIN, ITEMS, SEED_ROWS } from './config.js';
-import type { SortColumn, SortDirection } from './types.js';
+import type { SortColumn, SortDirection, SqlRunResult } from './types.js';
 
 const out = document.getElementById('out')!;
 out.textContent = '';
@@ -84,6 +84,51 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-sort]')
     });
 }
 
+// --- The SQL console -----------------------------------------------------
+
+const sqlInput = document.getElementById('sql') as HTMLTextAreaElement;
+const consoleStatus = document.getElementById('console-status')!;
+const consolePlan = document.getElementById('console-plan')!;
+
+function renderConsoleResult(result: SqlRunResult): void {
+    consolePlan.hidden = true;
+
+    if (result.error) {
+        // DuckDB's own message, verbatim. It is more useful than anything we
+        // could write, and the page stays exactly as it was.
+        consoleStatus.textContent = result.error;
+        consoleStatus.dataset.state = 'error';
+        return;
+    }
+
+    consoleStatus.dataset.state = 'ok';
+    consoleStatus.textContent =
+        `${result.rows.length} row${result.rows.length === 1 ? '' : 's'} in ${result.ms.toFixed(1)} ms` +
+        (result.truncated ? ' (truncated)' : '');
+
+    document.querySelector('#console-results thead tr')!.replaceChildren(...result.columns.map((column) => {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = column;
+        return th;
+    }));
+    fillTable('#console-results', result.rows.map((row) => row.map((v) => (v === null ? '∅' : String(v)))));
+}
+
+document.getElementById('run')!.addEventListener('click', async () => {
+    consoleStatus.textContent = 'Running…';
+    renderConsoleResult(await db.runQuery(sqlInput.value));
+});
+
+document.getElementById('explain')!.addEventListener('click', async () => {
+    consoleStatus.textContent = 'Explaining…';
+    const plan = await db.explainQuery(sqlInput.value);
+    consoleStatus.textContent = 'Query plan, with the row counts each operator actually saw:';
+    consoleStatus.dataset.state = 'ok';
+    consolePlan.textContent = plan;
+    consolePlan.hidden = false;
+});
+
 // --- Bootstrap -----------------------------------------------------------
 
 async function main(): Promise<void> {
@@ -130,6 +175,11 @@ async function main(): Promise<void> {
 
     document.getElementById('daily-note')!.textContent =
         `${daily.length} days in range, showing the first 10. Before day 7 the average has fewer than 7 days to work with, so it climbs.`;
+
+    const sql = await db.getLastSql();
+    document.getElementById('last-sql')!.textContent = Object.entries(sql)
+        .map(([label, text]) => `-- ${label}\n${text}`)
+        .join('\n\n');
 }
 
 main().catch((error: unknown) => {
