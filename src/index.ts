@@ -7,5 +7,6 @@
 import { startQueryRunner } from './state/query-runner.js';
 
 import './components/db-status.js';
+import './components/stat-card.js';
 
 startQueryRunner();

@@ -26,6 +26,20 @@
             compiled to WebAssembly — holds 20,000 sales records in private browser storage (OPFS)
             and answers every query locally.
         </p>
+        <section class="stats" aria-labelledby="stats-heading">
+            <h2 id="stats-heading" class="visually-hidden">Summary</h2>
+            <p class="section-desc">
+                Headline numbers for the current selection, with per-day trends behind them.
+            </p>
+            <div class="stat-cards">
+                <stat-card label="Total Records" metric="records"
+                    tip="COUNT(*) of rows matching the current filters. The sparkline tracks rows per day."></stat-card>
+                <stat-card label="Date Range" metric="days"
+                    tip="Length of the selected date range from the slider."></stat-card>
+                <stat-card label="Items in View" metric="items"
+                    tip="Distinct items in the current view. The sparkline tracks distinct items per day."></stat-card>
+            </div>
+        </section>
     </main>
 </div>
 
