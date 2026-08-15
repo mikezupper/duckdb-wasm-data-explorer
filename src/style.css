@@ -1,154 +1,272 @@
-/* style.css - Page-level styles only. Components ship their own CSS inside
-   their shadow roots; what stays global is the reset, the design tokens, and
-   the page layout.
-
-   Tokens are the exception to shadow encapsulation: custom properties inherit
-   through shadow boundaries, so anything defined on :root reaches every
-   component. That is the whole theming strategy, and it is why these values
-   live here rather than inside a component.
-
-   The values below are deliberately plain. Turning them into a real design
-   system is its own lesson at the end of this course. */
-
 @layer reset, tokens, base, layout, components, interactions;
 
-@layer reset {
-    *, *::before, *::after {
-        box-sizing: border-box;
-    }
+/* Registered so the conic glow ring can animate its angle smoothly.
+   Registrations are document-global and reach into shadow trees. */
+@property --glow-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
 }
 
+/* Registered (typed) so the whole derived palette can TRANSITION when the
+   hue-picker moves --hue: :root interpolates the number, and every oklch
+   token downstream follows per frame. */
+@property --hue {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 258;
+}
+
+/* Reset (light DOM; components carry their own resets in static styles) */
+@layer reset {
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+}
+
+/* Design tokens — one hue, oklch, both themes via light-dark().
+   Custom properties inherit through shadow boundaries: this is the whole
+   theming contract between the page and the components. */
 @layer tokens {
     :root {
         color-scheme: light dark;
 
-        --font: system-ui, sans-serif;
-        --mono: ui-monospace, monospace;
+        /* Perceptual color system: one brand hue, neutrals tinted with it */
+        --hue: 258;
+        transition: --hue 400ms ease;
+        --accent: light-dark(oklch(55% 0.21 var(--hue)), oklch(66% 0.16 var(--hue)));
+        --accent-2: oklch(from var(--accent) calc(l + 0.12) c h);
 
-        --accent: light-dark(#2f5bd8, #7aa2ff);
-        --accent-2: light-dark(#5b82ea, #a3c0ff);
-        --bg: light-dark(#fbfbfc, #16181c);
-        --fg: light-dark(#1a1c20, #e8eaed);
-        --muted: light-dark(#dcdee3, #2c3038);
-        --panel: light-dark(#ffffff, #1c1f25);
-        --sidebar-bg: light-dark(#f5f6f8, #191c21);
-        --row-hover: light-dark(#f2f4f8, #232830);
+        --bg: light-dark(oklch(98.5% 0.004 var(--hue)), oklch(17% 0.012 var(--hue)));
+        --fg: light-dark(oklch(27% 0.015 var(--hue)), oklch(93% 0.008 var(--hue)));
+        --muted: light-dark(oklch(88% 0.012 var(--hue)), oklch(32% 0.015 var(--hue)));
+        --panel: light-dark(oklch(100% 0 0), oklch(22% 0.015 var(--hue)));
+        --sidebar-bg: light-dark(oklch(97% 0.005 var(--hue)), oklch(19% 0.013 var(--hue)));
+
+        /* Derived, theme-neutral */
+        --row-hover: color-mix(in oklch, var(--fg) 4%, var(--panel));
+        --focus-ring: color-mix(in oklch, var(--accent) 25%, transparent);
+
+        --shadow-tint-1: light-dark(oklch(20% 0.02 var(--hue) / 0.08), oklch(0% 0 0 / 0.3));
+        --shadow-tint-2: light-dark(oklch(20% 0.02 var(--hue) / 0.04), oklch(0% 0 0 / 0.2));
+        --shadow-tint-3: light-dark(oklch(20% 0.02 var(--hue) / 0.10), oklch(0% 0 0 / 0.4));
+        --shadow: 0 1px 3px var(--shadow-tint-1), 0 1px 2px var(--shadow-tint-2);
+        --shadow-lg: 0 10px 25px var(--shadow-tint-3), 0 4px 10px var(--shadow-tint-2);
+
+        /* Aurora blobs: hue-shifted siblings of the brand color */
+        --aurora-1: light-dark(oklch(85% 0.09 var(--hue) / 0.5), oklch(45% 0.12 var(--hue) / 0.35));
+        --aurora-2: light-dark(oklch(87% 0.08 calc(var(--hue) + 70) / 0.4), oklch(40% 0.10 calc(var(--hue) + 70) / 0.3));
+        --aurora-3: light-dark(oklch(86% 0.08 calc(var(--hue) - 80) / 0.4), oklch(42% 0.10 calc(var(--hue) - 80) / 0.3));
+
+        /* Springy easing for micro-interactions (press/pop) */
+        --spring: linear(0, 0.5 12%, 0.9 25%, 1.08 40%, 0.98 60%, 1.01 80%, 1);
 
         --radius: 0.75rem;
-        --radius-sm: 0.375rem;
-        --focus-ring: color-mix(in oklab, var(--accent) 25%, transparent);
-        --shadow: 0 1px 3px rgb(0 0 0 / 0.12);
-        --shadow-lg: 0 8px 24px rgb(0 0 0 / 0.16);
-        --shadow-tint-1: rgb(0 0 0 / 0.08);
-        --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        --radius-sm: 0.5rem;
+        --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        --mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
 
         accent-color: var(--accent);
     }
 }
 
+/* Base */
 @layer base {
+    html, body {
+        block-size: 100%;
+        overflow: clip;
+    }
+
     body {
-        margin: 0;
-        color: var(--fg);
-        background: var(--bg);
         font-family: var(--font);
-        line-height: 1.5;
+        background: var(--bg);
+        color: var(--fg);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
 
-    h1, h2 {
-        text-wrap: balance;
+    h1, h2, h3 { font-weight: 700; line-height: 1.2; text-wrap: balance; }
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--fg); opacity: 0.7; }
+
+    p { text-wrap: pretty; }
+
+    ::selection {
+        background: color-mix(in oklch, var(--accent) 25%, transparent);
     }
 
-    p {
-        text-wrap: pretty;
+    /* Aurora ambience: soft oklch gradient blobs drifting behind the app.
+       Compositor-only (transform), no filter blur — the gradients are
+       already soft. Paints above body's background, below all content. */
+    body::before {
+        content: '';
+        position: fixed;
+        inset: -20%;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(40% 35% at 20% 25%, var(--aurora-1), transparent 70%),
+            radial-gradient(35% 40% at 80% 15%, var(--aurora-2), transparent 70%),
+            radial-gradient(45% 45% at 60% 85%, var(--aurora-3), transparent 70%);
+        animation: aurora-drift 45s ease-in-out infinite alternate;
+    }
+
+    @keyframes aurora-drift {
+        from { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1); }
+        50%  { transform: translate3d(2%, 3%, 0) rotate(2deg) scale(1.08); }
+        to   { transform: translate3d(-1%, 2%, 0) rotate(-2deg) scale(1.04); }
     }
 }
 
+/* Layout */
 @layer layout {
+    /* Container for the sections below — they respond to the app's width
+       wherever it is embedded, not the viewport's */
     .app-container {
-        min-block-size: 100dvh;
+        container: app / inline-size;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        block-size: 100dvh;
+        overflow: clip;
     }
 
+    /* Top navigation bar: identity on the left, status + tools on the right */
     .app-header {
         display: flex;
-        flex-wrap: wrap;
-        gap: 1rem;
         align-items: center;
         justify-content: space-between;
-        padding: 1rem 1.5rem;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.5rem;
+        padding: 0.875rem 1.5rem;
+        background: color-mix(in oklch, var(--sidebar-bg) 75%, transparent);
+        backdrop-filter: blur(24px) saturate(140%);
         border-block-end: 1px solid var(--muted);
-        background: var(--sidebar-bg);
-    }
-
-    .app-header h1 {
-        margin: 0;
-        font-size: 1.35rem;
-    }
-
-    .app-header .subtitle {
-        margin: 0;
-        font-size: 0.8rem;
-        font-family: var(--mono);
-        opacity: 0.7;
     }
 
     .header-tools {
         display: flex;
-        gap: 1rem;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 1.25rem;
     }
 
-    .main-content {
-        max-inline-size: 80rem;
-        margin-inline: auto;
-        padding: 1.5rem;
+    /* Staggered entry: header, then content sections rise in */
+    .app-header,
+    .main-content > * {
+        animation: rise-in 550ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
     }
 
-    .page-intro {
-        margin-block: 0 1.5rem;
-        max-inline-size: 62ch;
-        opacity: 0.85;
-    }
-}
+    .main-content > :nth-child(1) { animation-delay: 80ms; }
+    .main-content > :nth-child(2) { animation-delay: 160ms; }
+    .main-content > :nth-child(3) { animation-delay: 240ms; }
+    .main-content > :nth-child(4) { animation-delay: 320ms; }
+    .main-content > :nth-child(5) { animation-delay: 400ms; }
+    .main-content > :nth-child(6) { animation-delay: 480ms; }
+    .main-content > :nth-child(7) { animation-delay: 560ms; }
+    .main-content > :nth-child(8) { animation-delay: 640ms; }
 
-@layer components {
-    .section-desc {
-        margin-block: 0 1rem;
-        max-inline-size: 62ch;
-        font-size: 0.9rem;
-        opacity: 0.75;
+    /* Tier C polish: exact stagger for any child count where supported */
+    @supports (animation-delay: calc(sibling-index() * 1ms)) {
+        .main-content > * { animation-delay: calc(sibling-index() * 80ms); }
     }
 
+    @keyframes rise-in {
+        from {
+            opacity: 0;
+            translate: 0 16px;
+            filter: blur(5px);
+        }
+    }
+
+    .app-header h1 {
+        color: var(--accent);
+        font-size: 1.35rem;
+    }
+
+    /* Animated gradient headline (sheen loops seamlessly: ends = start) */
+    @supports (background-clip: text) or (-webkit-background-clip: text) {
+        .app-header h1 {
+            background: linear-gradient(
+                100deg,
+                var(--accent),
+                oklch(from var(--accent) l c calc(h + 80)),
+                var(--accent-2),
+                var(--accent)
+            );
+            background-size: 250% 100%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: headline-sheen 9s linear infinite;
+        }
+
+        @keyframes headline-sheen {
+            to { background-position: 250% 0; }
+        }
+    }
+
+    .subtitle {
+        font-size: 0.75rem;
+        color: var(--fg);
+        opacity: 0.6;
+        font-family: var(--mono);
+    }
+
+    /* Filters toolbar: a glass card spanning the content width */
     .card {
-        padding: 1rem 1.25rem;
-        border: 1px solid var(--muted);
+        background: color-mix(in oklch, var(--panel) 65%, transparent);
+        backdrop-filter: blur(24px) saturate(140%);
+        border: 1px solid color-mix(in oklch, var(--muted) 55%, transparent);
         border-radius: var(--radius);
-        background: var(--panel);
+        padding: 1rem 1.25rem;
         box-shadow: var(--shadow);
     }
 
-    .filters-card {
-        margin-block-end: 1.5rem;
+    .filters-card,
+    .stats {
+        grid-column: 1 / -1;
     }
 
+    /* Eyebrow accent bar on the toolbar heading */
     .filters-card h2 {
         display: flex;
-        gap: 0.4rem;
         align-items: center;
-        margin-block: 0 0.5rem;
-        font-size: 1rem;
+        gap: 0.5rem;
+        margin-block-end: 0.75rem;
+    }
+
+    .filters-card h2::before {
+        content: '';
+        inline-size: 4px;
+        block-size: 1em;
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    }
+
+    /* Active-filter feedback: any filter component reflecting data-active
+       lights up the heading and reveals the reset action */
+    .filters-card:has([data-active]) h2::after {
+        content: 'active';
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: var(--accent);
+        border: 1px solid color-mix(in oklch, var(--accent) 40%, transparent);
+        border-radius: 999px;
+        padding: 0.1rem 0.5rem;
     }
 
     .filters-row {
         display: flex;
         flex-wrap: wrap;
-        gap: 1rem;
         align-items: end;
+        gap: 1.25rem;
     }
 
-    /* The reset control is hidden until some descendant marks itself active.
-       Each filter component sets data-active on itself; :has() does the rest,
-       with no state in JavaScript and no class plumbing. */
+    .filters-row date-range-slider { flex: 2 1 240px; }
+    .filters-row multi-select-dropdown { flex: 1 1 200px; }
+    .filters-row page-size-select { flex: 0 1 140px; }
+
     .reset-filters {
         display: none;
         align-items: center;
@@ -162,69 +280,276 @@
         font-weight: 600;
         font-family: var(--font);
         cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease,
+            scale 250ms var(--spring);
+        touch-action: manipulation;
     }
 
     .filters-card:has([data-active]) .reset-filters {
         display: inline-flex;
     }
 
-    .filters-card:has([data-active]) h2::after {
-        content: 'active';
-        padding: 0.1rem 0.5rem;
-        border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
-        border-radius: 999px;
-        font-size: 0.65rem;
-        font-weight: 600;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-        color: var(--accent);
+    .reset-filters:hover {
+        background: var(--accent);
+        color: oklch(100% 0 0);
+        border-color: var(--accent);
     }
 
-    /* Panels are block-level custom elements; the page owns their footprint,
-       the components own everything inside. */
+    .reset-filters:active {
+        scale: 0.96;
+    }
+
+    .main-content {
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        padding: 2rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(500px, 100%), 1fr));
+        gap: 2rem;
+        align-content: start;
+    }
+
+    /* Panel placement + box; the components' :host rules own their internals.
+       Panels are glass: translucent over the aurora with backdrop blur. */
     .chart-section,
+    .table-section,
     .timeseries-section,
     .heatmap-section,
-    .table-section,
     .console-section {
-        display: block;
-        margin-block-end: 1.5rem;
-        padding: 1rem 1.25rem;
-        border: 1px solid var(--muted);
+        position: relative;
+        grid-column: 1 / -1;
+        background: color-mix(in oklch, var(--panel) 82%, transparent);
+        backdrop-filter: blur(24px) saturate(140%);
         border-radius: var(--radius);
-        background: var(--panel);
-        box-shadow: var(--shadow);
+        box-shadow: var(--shadow-lg);
+        transition: box-shadow 300ms ease, translate 300ms ease;
     }
 
-    .stats {
-        margin-block-end: 1.5rem;
+    .chart-section {
+        padding: 1.5rem;
+        min-block-size: 400px;
     }
 
+    .timeseries-section,
+    .heatmap-section,
+    .console-section {
+        padding: 1.5rem;
+    }
+
+    .table-section {
+        overflow: clip;
+        max-block-size: calc(100dvh - 4rem);
+    }
+
+    /* Hover: rotating conic glow ring (masked to a 1.5px band) + lift */
+    .chart-section::after,
+    .table-section::after,
+    .timeseries-section::after,
+    .heatmap-section::after,
+    .console-section::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.5px;
+        background: conic-gradient(
+            from var(--glow-angle),
+            transparent 0turn,
+            var(--accent) 0.18turn,
+            var(--accent-2) 0.32turn,
+            transparent 0.5turn,
+            transparent 1turn
+        );
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        opacity: 0;
+        transition: opacity 350ms ease;
+        pointer-events: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .chart-section:hover,
+        .table-section:hover,
+        .timeseries-section:hover,
+        .heatmap-section:hover,
+        .console-section:hover {
+            translate: 0 -2px;
+            box-shadow: var(--shadow-lg), 0 0 24px color-mix(in oklch, var(--accent) 18%, transparent);
+        }
+
+        .chart-section:hover::after,
+        .table-section:hover::after,
+        .timeseries-section:hover::after,
+        .heatmap-section:hover::after,
+        .console-section:hover::after {
+            opacity: 1;
+            animation: glow-spin 2.5s linear infinite;
+        }
+    }
+
+    @keyframes glow-spin {
+        to { --glow-angle: 1turn; }
+    }
+
+    /* Tier C flourish: squircle panel corners where supported */
+    @supports (corner-shape: squircle) {
+        .chart-section,
+        .table-section,
+        .timeseries-section,
+        .heatmap-section {
+            corner-shape: squircle;
+            border-radius: calc(var(--radius) * 1.7);
+        }
+    }
+
+    /* KPI tile row */
     .stat-cards {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
         gap: 1rem;
+    }
+
+    @container app (inline-size > 1400px) {
+        .main-content {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        /* Paired rows: daily sales + calendar, then chart + table;
+           auto-placement lines each pair up */
+        .timeseries-section,
+        .chart-section {
+            grid-column: 1;
+            grid-row: auto;
+        }
+
+        .heatmap-section,
+        .table-section {
+            grid-column: 2;
+            grid-row: auto;
+        }
+    }
+
+    @container app (inline-size < 768px) {
+        .main-content {
+            padding: 1rem;
+        }
+
+        .chart-section {
+            min-block-size: 300px;
+        }
+    }
+
+    /* The status line is the first thing to give way on narrow viewports */
+    @media (width < 900px) {
+        .app-header db-status {
+            display: none;
+        }
+    }
+}
+
+/* Components (page-side only: FOUC guards + light-DOM utilities) */
+@layer components {
+    /* Page-level narrative text */
+    .page-intro {
+        grid-column: 1 / -1;
+        margin: 0;
+        margin-block-end: -0.75rem;
+        font-size: 0.875rem;
+        line-height: 1.6;
+        color: var(--fg);
+        opacity: 0.7;
+        max-inline-size: 95ch;
+        text-wrap: pretty;
+    }
+
+    /* Light-DOM section descriptions (shadow components carry their own) */
+    .main-content .section-desc {
+        margin: 0;
+        margin-block-end: 0.9rem;
+        font-size: 0.8rem;
+        line-height: 1.55;
+        color: var(--fg);
+        opacity: 0.62;
+        text-wrap: pretty;
+        max-inline-size: 72ch;
+    }
+
+    .filters-card h2:has(+ .section-desc) {
+        margin-block-end: 0.35rem;
+    }
+
+    .stats .section-desc {
+        margin-block-end: 0.75rem;
     }
 
     .visually-hidden {
         position: absolute;
-        clip-path: inset(50%);
         inline-size: 1px;
         block-size: 1px;
+        padding: 0;
+        margin: -1px;
         overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* Scoped :not(:defined) guards — the registrations load with the entry
+       module, so this only covers the tiny pre-module-eval window */
+    db-status:not(:defined),
+    data-table:not(:defined),
+    stat-card:not(:defined),
+    date-range-slider:not(:defined),
+    multi-select-dropdown:not(:defined),
+    page-size-select:not(:defined),
+    chart-section:not(:defined),
+    time-series-chart:not(:defined),
+    calendar-heatmap:not(:defined),
+    sql-console:not(:defined),
+    perf-panel:not(:defined),
+    hue-picker:not(:defined) {
+        visibility: hidden;
     }
 }
 
+/* Interactions & polish (light DOM; shadow roots carry their own copies) */
 @layer interactions {
     :focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
     }
 
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--muted) transparent;
+    }
+
+    *::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    *::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    *::-webkit-scrollbar-thumb {
+        background: var(--muted);
+        border-radius: 4px;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+        background: var(--accent);
+    }
+
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after {
             animation-duration: 0.01ms !important;
+            animation-delay: 0s !important;
+            animation-iteration-count: 1 !important;
             transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
         }
     }
 }

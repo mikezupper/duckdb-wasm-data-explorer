@@ -17,6 +17,7 @@
         </hgroup>
         <div class="header-tools">
             <db-status></db-status>
+            <hue-picker></hue-picker>
             <perf-panel></perf-panel>
         </div>
     </header>
@@ -25,10 +26,13 @@
         <p class="page-intro">
             Everything on this page runs in your browser. A DuckDB database — a real SQL engine
             compiled to WebAssembly — holds 20,000 sales records in private browser storage (OPFS)
-            and answers every query locally.
+            and answers every query locally, typically in under 50&nbsp;ms. Explore with the filters,
+            click charts to cross-filter, press an ⓘ for how each piece works, or the &lt;/&gt;
+            buttons to read the live SQL behind any panel.
         </p>
+
         <section class="filters-card card" aria-labelledby="filters-heading">
-            <h2 id="filters-heading">Filters <info-tip text="Every control feeds a reactive signal store. Changes are debounced (150 ms) and re-run the dashboard's SQL in a DuckDB Web Worker."></info-tip></h2>
+            <h2 id="filters-heading">Filters <info-tip text="Every control feeds a reactive signal store. Changes are debounced (150 ms) and re-run the dashboard's SQL in a DuckDB Web Worker — the ⚡ chip in the header times each round-trip."></info-tip></h2>
             <p class="section-desc">
                 Narrow the date range or pick specific items — every panel re-queries the
                 database as you move. A Reset button appears whenever a filter is active.
