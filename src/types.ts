@@ -83,7 +83,8 @@ export interface StorageInfo {
  */
 export interface DbWorkerApi {
     init(): Promise<InitMetrics>;
-    seedRandom(items: string[], startISO: string, endISO: string, rows: number): Promise<SeedMetrics>;
+    /** `seed` makes the generated dataset reproducible; omit it for real randomness. */
+    seedRandom(items: string[], startISO: string, endISO: string, rows: number, seed?: number): Promise<SeedMetrics>;
     /** Deletes all rows (and checkpoints) so the demo can be reseeded. */
     resetData(): Promise<void>;
     getStorageInfo(): Promise<StorageInfo>;

@@ -92,14 +92,28 @@ async function init(): Promise<InitMetrics> {
     }
 }
 
-function randInt(min: number, max: number): number {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
+// A small seedable PRNG (mulberry32). Math.random() cannot be seeded, so a
+// test that wants to assert on generated data has nothing stable to assert
+// against. Passing a seed makes the dataset a fixture; omitting one keeps the
+// app's behaviour exactly as it was.
+function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return function (): number {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
 }
 
-function randDateISO(startISO: string, endISO: string): string {
+function randInt(rand: () => number, min: number, max: number): number {
+    return Math.floor(rand() * (max - min + 1)) + min;
+}
+
+function randDateISO(rand: () => number, startISO: string, endISO: string): string {
     const start = new Date(startISO).getTime();
     const end = new Date(endISO).getTime();
-    const t = start + Math.random() * (end - start);
+    const t = start + rand() * (end - start);
     return new Date(t).toISOString().split("T")[0];
 }
 
@@ -108,15 +122,18 @@ function randDateISO(startISO: string, endISO: string): string {
 // text and sent once. Every value here is generated a few lines above — the
 // moment any of it came from a user, this would have to become a prepared
 // statement instead, which is exactly what the query path does from lesson 5.
-async function seedRandom(items: string[], startISO: string, endISO: string, rows: number): Promise<SeedMetrics> {
+async function seedRandom(
+    items: string[], startISO: string, endISO: string, rows: number, seed?: number,
+): Promise<SeedMetrics> {
     try {
         console.log(`DB Worker: Seeding ${rows} random rows...`);
         const t0 = performance.now();
+        const rand = seed === undefined ? Math.random : mulberry32(seed);
         const values: string[] = [];
         for (let i = 0; i < rows; i++) {
-            const item = items[randInt(0, items.length - 1)];
-            const amount = randInt(5, 45);
-            const d = randDateISO(startISO, endISO);
+            const item = items[randInt(rand, 0, items.length - 1)];
+            const amount = randInt(rand, 5, 45);
+            const d = randDateISO(rand, startISO, endISO);
             values.push(`('${d}','${item}',${amount})`);
         }
         if (values.length) {
