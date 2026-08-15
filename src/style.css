@@ -146,6 +146,40 @@
         align-items: end;
     }
 
+    /* The reset control is hidden until some descendant marks itself active.
+       Each filter component sets data-active on itself; :has() does the rest,
+       with no state in JavaScript and no class plumbing. */
+    .reset-filters {
+        display: none;
+        align-items: center;
+        padding: 0.5rem 0.875rem;
+        min-block-size: 2.75rem;
+        border: 1px solid var(--muted);
+        border-radius: var(--radius-sm);
+        background: var(--panel);
+        color: var(--fg);
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: var(--font);
+        cursor: pointer;
+    }
+
+    .filters-card:has([data-active]) .reset-filters {
+        display: inline-flex;
+    }
+
+    .filters-card:has([data-active]) h2::after {
+        content: 'active';
+        padding: 0.1rem 0.5rem;
+        border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+        border-radius: 999px;
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: var(--accent);
+    }
+
     .stats {
         margin-block-end: 1.5rem;
     }

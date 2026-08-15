@@ -29,10 +29,15 @@
         <section class="filters-card card" aria-labelledby="filters-heading">
             <h2 id="filters-heading">Filters <info-tip text="Every control feeds a reactive signal store. Changes are debounced (150 ms) and re-run the dashboard's SQL in a DuckDB Web Worker."></info-tip></h2>
             <p class="section-desc">
-                Pick specific items — every panel re-queries the database as you choose.
+                Narrow the date range or pick specific items — every panel re-queries the
+                database as you move. A Reset button appears whenever a filter is active.
             </p>
             <div class="filters-row">
+                <date-range-slider min-date="2025-01-01" max-date="2025-06-30"></date-range-slider>
+
                 <multi-select-dropdown></multi-select-dropdown>
+
+                <button type="button" id="reset-filters" class="reset-filters">Reset filters</button>
             </div>
         </section>
 
