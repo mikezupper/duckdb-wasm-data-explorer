@@ -9,8 +9,10 @@ import { setDateRange, setFruitSelection } from './state/explorer.js';
 import { DATE_MAX, DATE_MIN } from './config.js';
 
 import './components/db-status.js';
+import './components/data-table.js';
 import './components/stat-card.js';
 import './components/multi-select-dropdown.js';
+import './components/page-size-select.js';
 import './components/date-range-slider.js';
 import './components/chart-section.js';
 import './components/time-series-chart.js';

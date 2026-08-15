@@ -184,7 +184,8 @@
        the components own everything inside. */
     .chart-section,
     .timeseries-section,
-    .heatmap-section {
+    .heatmap-section,
+    .table-section {
         display: block;
         margin-block-end: 1.5rem;
         padding: 1rem 1.25rem;
