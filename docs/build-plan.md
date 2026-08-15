@@ -252,25 +252,26 @@ reset moves them; a reset button revealed purely by `:has([data-active])`.
 filter is actually active.
 
 ### ui-07 — D3 inside a shadow root
-**Write:** `src/components/chart-section.ts`, `src/components/time-series-chart.ts`
+**Write:** `src/components/chart-section.ts`, `src/components/time-series-chart.ts`,
+`src/components/sql-peek.ts` (both charts import it, so it cannot land later)
 **Modify:** `package.json` (`d3`, `@types/d3`), `index.html`, `src/index.ts`,
 `src/style.css`
 **Teaches:** querying `this.renderRoot` rather than `document`, because the SVG
-now lives inside the shadow tree; gating transition duration on
+now lives inside the shadow tree; `sql-peek` surfacing `getLastSql()` per panel,
+so every visual is traceable to the query behind it; gating transition duration on
 `prefers-reduced-motion`; click-to-cross-filter calling a store action, which
 closes the loop from chart back to query.
 **Done when:** clicking a bar toggles that item in the filter, both charts
 animate, and neither animates with reduced motion enabled.
 
-### ui-08 — The heatmap D3 didn't build, and live SQL
-**Write:** `src/components/calendar-heatmap.ts`, `src/components/sql-peek.ts`
+### ui-08 — The heatmap D3 didn't build
+**Write:** `src/components/calendar-heatmap.ts`
 **Modify:** `index.html`, `src/index.ts`, `src/style.css`
 **Teaches:** the counter-example — a GitHub-style calendar as a plain CSS grid,
 seven rows by one column per week, intensity via a `--v` custom property fed to
-`color-mix()`, with no charting library involved at all; then `sql-peek`
-surfacing `getLastSql()` per panel so every visual is traceable to its query.
-**Done when:** heatmap cells track daily totals, and the `</>` control reveals
-the exact SQL behind its panel with parameters inlined.
+`color-mix()`, with no charting library involved at all.
+**Done when:** heatmap cells track daily totals and the intensity scale
+responds to filtering.
 
 ### ui-09 — The table: sort, paginate, pivot
 **Write:** `src/components/data-table.ts`

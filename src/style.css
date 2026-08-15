@@ -180,6 +180,19 @@
         color: var(--accent);
     }
 
+    /* Panels are block-level custom elements; the page owns their footprint,
+       the components own everything inside. */
+    .chart-section,
+    .timeseries-section {
+        display: block;
+        margin-block-end: 1.5rem;
+        padding: 1rem 1.25rem;
+        border: 1px solid var(--muted);
+        border-radius: var(--radius);
+        background: var(--panel);
+        box-shadow: var(--shadow);
+    }
+
     .stats {
         margin-block-end: 1.5rem;
     }

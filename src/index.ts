@@ -12,6 +12,8 @@ import './components/db-status.js';
 import './components/stat-card.js';
 import './components/multi-select-dropdown.js';
 import './components/date-range-slider.js';
+import './components/chart-section.js';
+import './components/time-series-chart.js';
 
 startQueryRunner();
 
