@@ -34,6 +34,15 @@ async function main(): Promise<void> {
 
     const storage = await db.getStorageInfo();
     log(`Origin storage in use: ${formatBytes(storage.usageBytes)}.`);
+
+    // Two calls, same SQL shape, different bound values — and the item list
+    // can be any length without the query text being rebuilt by hand.
+    log('');
+    const all = await db.countRows(DATE_MIN, DATE_MAX, []);
+    log(`Rows in the full range: ${all.toLocaleString()}.`);
+
+    const some = await db.countRows('2025-03-01', '2025-03-31', ['Apples', 'Cherries']);
+    log(`Apples and Cherries in March: ${some.toLocaleString()}.`);
 }
 
 main().catch((error: unknown) => {

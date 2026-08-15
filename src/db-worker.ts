@@ -121,6 +121,41 @@ async function seedRandom(items: string[], startISO: string, endISO: string, row
     }
 }
 
+// Shared filter clause with bound parameters; an empty fruits array means all
+// items. Values are bound via prepared statements — never interpolated.
+function filterClause(fruits: string[]): string {
+    const dateFilter = `date BETWEEN CAST(? AS DATE) AND CAST(? AS DATE)`;
+    if (fruits.length === 0) return dateFilter;
+    const placeholders = fruits.map(() => '?').join(',');
+    return `${dateFilter} AND item IN (${placeholders})`;
+}
+
+// A prepared statement is compiled once and executed with values bound
+// separately, so the values can never be read as SQL. Closing it matters: the
+// engine holds resources until you do.
+async function runPrepared(sql: string, params: (string | number)[]) {
+    const stmt = await conn.prepare(sql);
+    try {
+        const res = await stmt.query(...params);
+        return res.toArray();
+    } finally {
+        await stmt.close();
+    }
+}
+
+async function countRows(startISO: string, endISO: string, fruits: string[]): Promise<number> {
+    try {
+        const rows = await runPrepared(
+            `SELECT COUNT(*) AS count FROM sales WHERE ${filterClause(fruits)}`,
+            [startISO, endISO, ...fruits],
+        );
+        return Number(rows[0].count);
+    } catch (error) {
+        console.error('DB Worker: Count query failed:', error);
+        throw error;
+    }
+}
+
 async function resetData(): Promise<void> {
     await conn.query('DELETE FROM sales;');
     await conn.query('CHECKPOINT;');
@@ -139,4 +174,5 @@ expose({
     seedRandom,
     resetData,
     getStorageInfo,
+    countRows,
 } satisfies DbWorkerApi);

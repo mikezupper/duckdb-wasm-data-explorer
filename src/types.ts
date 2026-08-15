@@ -27,11 +27,15 @@ export interface StorageInfo {
     quotaBytes: number | null;
 }
 
-/** Contract for everything db-worker.ts exposes over Comlink. */
+/**
+ * Contract for everything db-worker.ts exposes over Comlink.
+ * An empty `fruits` array means "all items".
+ */
 export interface DbWorkerApi {
     init(): Promise<InitMetrics>;
     seedRandom(items: string[], startISO: string, endISO: string, rows: number): Promise<SeedMetrics>;
     /** Deletes all rows (and checkpoints) so the demo can be reseeded. */
     resetData(): Promise<void>;
     getStorageInfo(): Promise<StorageInfo>;
+    countRows(startISO: string, endISO: string, fruits: string[]): Promise<number>;
 }
