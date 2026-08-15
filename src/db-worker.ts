@@ -9,8 +9,8 @@
 import { expose } from "comlink";
 import * as duckdb from "@duckdb/duckdb-wasm";
 import type {
-    ChartDatum, DailyDatum, DbWorkerApi, InitMetrics, SalesRow, SeedMetrics,
-    SortColumn, SortDirection, StorageInfo,
+    ChartDatum, DailyDatum, DbWorkerApi, InitMetrics, PivotResult, SalesRow,
+    SeedMetrics, SortColumn, SortDirection, StorageInfo,
 } from "./types.js";
 
 const OPFS_PATH = 'opfs://sales-demo.duckdb';
@@ -249,6 +249,45 @@ async function aggregateByDate(startISO: string, endISO: string, fruits: string[
     }
 }
 
+/** Months spanned by an ISO date range, as 'YYYY-MM'. */
+function monthsBetween(startISO: string, endISO: string): string[] {
+    const months: string[] = [];
+    const cursor = new Date(`${startISO}T00:00:00Z`);
+    const end = new Date(`${endISO}T00:00:00Z`);
+    cursor.setUTCDate(1);
+    while (cursor <= end && months.length < 120) {
+        months.push(cursor.toISOString().slice(0, 7));
+        cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+    }
+    return months;
+}
+
+async function pivotByMonth(startISO: string, endISO: string, fruits: string[]): Promise<PivotResult> {
+    try {
+        // PIVOT can't infer columns from a parameterized source, so the month
+        // list is spelled out — derived from our own ISO dates, not user text.
+        // amount casts to DOUBLE so sums arrive as plain numbers, not decimals.
+        const months = monthsBetween(startISO, endISO);
+        const monthList = months.map(m => `'${m}'`).join(',');
+        const rows = await runPrepared(
+            `PIVOT (SELECT strftime(date, '%Y-%m') AS month, item, amount::DOUBLE AS amount
+                    FROM sales WHERE ${filterClause(fruits)})
+             ON month IN (${monthList}) USING SUM(amount) GROUP BY item ORDER BY item`,
+            [startISO, endISO, ...fruits],
+        );
+        return {
+            columns: ['Item', ...months],
+            rows: rows.map(r => [
+                String(r.item),
+                ...months.map(m => (r[m] == null ? 0 : Number(r[m]))),
+            ]),
+        };
+    } catch (error) {
+        console.error('DB Worker: Pivot query failed:', error);
+        throw error;
+    }
+}
+
 expose({
     init,
     seedRandom,
@@ -258,4 +297,5 @@ expose({
     queryPaginated,
     aggregateForChart,
     aggregateByDate,
+    pivotByMonth,
 } satisfies DbWorkerApi);

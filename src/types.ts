@@ -23,6 +23,12 @@ export interface DailyDatum {
     ma7: number;
 }
 
+/** Item × month pivot for the table's summary view. */
+export interface PivotResult {
+    columns: string[];
+    rows: (string | number)[][];
+}
+
 export type SortColumn = 'date' | 'item' | 'amount';
 export type SortDirection = 'asc' | 'desc';
 
@@ -70,4 +76,5 @@ export interface DbWorkerApi {
     ): Promise<SalesRow[]>;
     aggregateForChart(startISO: string, endISO: string, fruits: string[]): Promise<ChartDatum[]>;
     aggregateByDate(startISO: string, endISO: string, fruits: string[]): Promise<DailyDatum[]>;
+    pivotByMonth(startISO: string, endISO: string, fruits: string[]): Promise<PivotResult>;
 }

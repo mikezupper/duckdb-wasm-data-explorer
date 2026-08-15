@@ -116,6 +116,18 @@ async function main(): Promise<void> {
     fillTable('#daily', daily.slice(0, 10).map((d) => [
         d.date, d.rows.toString(), d.total.toLocaleString(), d.items.toString(), d.ma7.toFixed(1),
     ]));
+    // The column headers are data here — the months come back with the result,
+    // because the query had to name them before it could run.
+    const pivot = await db.pivotByMonth(DATE_MIN, DATE_MAX, []);
+    document.querySelector('#pivot thead tr')!.replaceChildren(...pivot.columns.map((column) => {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = column;
+        return th;
+    }));
+    fillTable('#pivot', pivot.rows.map((row) =>
+        row.map((value) => (typeof value === 'number' ? value.toLocaleString() : value))));
+
     document.getElementById('daily-note')!.textContent =
         `${daily.length} days in range, showing the first 10. Before day 7 the average has fewer than 7 days to work with, so it climbs.`;
 }
