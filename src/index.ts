@@ -20,6 +20,19 @@ function formatBytes(bytes: number | null): string {
     return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** Fill a <tbody> with one <tr> per row of cells. */
+function fillTable(selector: string, rows: string[][]): void {
+    document.querySelector(`${selector} tbody`)!.replaceChildren(...rows.map((cells) => {
+        const tr = document.createElement('tr');
+        for (const value of cells) {
+            const td = document.createElement('td');
+            td.textContent = value;
+            tr.append(td);
+        }
+        return tr;
+    }));
+}
+
 // --- The transactions table ---------------------------------------------
 
 const PAGE_SIZE = 10;
@@ -29,7 +42,6 @@ let totalRows = 0;
 let sortColumn: SortColumn = 'date';
 let sortDirection: SortDirection = 'asc';
 
-const tbody = document.querySelector('#rows tbody')!;
 const pageInfo = document.getElementById('page-info')!;
 
 function totalPages(): number {
@@ -43,15 +55,7 @@ async function renderPage(): Promise<void> {
         DATE_MIN, DATE_MAX, [], PAGE_SIZE, (page - 1) * PAGE_SIZE, sortColumn, sortDirection,
     );
 
-    tbody.replaceChildren(...rows.map(([date, item, amount]) => {
-        const tr = document.createElement('tr');
-        for (const value of [date, item, amount.toString()]) {
-            const td = document.createElement('td');
-            td.textContent = value;
-            tr.append(td);
-        }
-        return tr;
-    }));
+    fillTable('#rows', rows.map(([date, item, amount]) => [date, item, amount.toString()]));
 
     pageInfo.textContent =
         `Page ${page} of ${totalPages().toLocaleString()} · ${totalRows.toLocaleString()} rows · sorted by ${sortColumn} ${sortDirection}`;
@@ -104,6 +108,16 @@ async function main(): Promise<void> {
 
     totalRows = await db.countRows(DATE_MIN, DATE_MAX, []);
     await renderPage();
+
+    const totals = await db.aggregateForChart(DATE_MIN, DATE_MAX, []);
+    fillTable('#totals', totals.map((d) => [d.item, d.amount.toLocaleString()]));
+
+    const daily = await db.aggregateByDate(DATE_MIN, DATE_MAX, []);
+    fillTable('#daily', daily.slice(0, 10).map((d) => [
+        d.date, d.rows.toString(), d.total.toLocaleString(), d.items.toString(), d.ma7.toFixed(1),
+    ]));
+    document.getElementById('daily-note')!.textContent =
+        `${daily.length} days in range, showing the first 10. Before day 7 the average has fewer than 7 days to work with, so it climbs.`;
 }
 
 main().catch((error: unknown) => {

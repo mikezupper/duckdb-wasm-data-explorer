@@ -8,6 +8,21 @@
 /** One sales record as rendered in the table: [date, item, amount]. */
 export type SalesRow = [date: string, item: string, amount: number];
 
+export interface ChartDatum {
+    item: string;
+    amount: number;
+}
+
+/** One day's aggregates for the time series, sparklines, and heatmap. */
+export interface DailyDatum {
+    date: string;
+    rows: number;
+    total: number;
+    items: number;
+    /** 7-day trailing moving average of total (SQL window function). */
+    ma7: number;
+}
+
 export type SortColumn = 'date' | 'item' | 'amount';
 export type SortDirection = 'asc' | 'desc';
 
@@ -53,4 +68,6 @@ export interface DbWorkerApi {
         sortColumn: SortColumn,
         sortDirection: SortDirection,
     ): Promise<SalesRow[]>;
+    aggregateForChart(startISO: string, endISO: string, fruits: string[]): Promise<ChartDatum[]>;
+    aggregateByDate(startISO: string, endISO: string, fruits: string[]): Promise<DailyDatum[]>;
 }

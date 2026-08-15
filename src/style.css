@@ -108,3 +108,9 @@ button:hover {
     white-space: pre-wrap;
     overflow-x: auto;
 }
+
+.note {
+    margin-block: 0.75rem 0;
+    font-size: 0.8125rem;
+    color: color-mix(in oklab, var(--fg) 60%, transparent);
+}

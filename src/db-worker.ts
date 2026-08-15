@@ -9,7 +9,8 @@
 import { expose } from "comlink";
 import * as duckdb from "@duckdb/duckdb-wasm";
 import type {
-    DbWorkerApi, InitMetrics, SalesRow, SeedMetrics, SortColumn, SortDirection, StorageInfo,
+    ChartDatum, DailyDatum, DbWorkerApi, InitMetrics, SalesRow, SeedMetrics,
+    SortColumn, SortDirection, StorageInfo,
 } from "./types.js";
 
 const OPFS_PATH = 'opfs://sales-demo.duckdb';
@@ -208,6 +209,46 @@ async function queryPaginated(
     }
 }
 
+async function aggregateForChart(startISO: string, endISO: string, fruits: string[]): Promise<ChartDatum[]> {
+    try {
+        const rows = await runPrepared(
+            `SELECT item, SUM(amount) AS total FROM sales WHERE ${filterClause(fruits)}
+             GROUP BY item ORDER BY item`,
+            [startISO, endISO, ...fruits],
+        );
+        return rows.map((r): ChartDatum => ({ item: String(r.item), amount: Number(r.total) }));
+    } catch (error) {
+        console.error('DB Worker: Aggregate query failed:', error);
+        throw error;
+    }
+}
+
+// The interesting line is the window: AVG(SUM(amount)) reads as a mistake until
+// you see the two stages. GROUP BY date collapses each day to one SUM; the
+// OVER clause then averages that SUM across the current row and the six before
+// it. One pass, no client-side loop, no second query.
+async function aggregateByDate(startISO: string, endISO: string, fruits: string[]): Promise<DailyDatum[]> {
+    try {
+        const rows = await runPrepared(
+            `SELECT date, COUNT(*) AS rows, SUM(amount) AS total, COUNT(DISTINCT item) AS items,
+                    AVG(SUM(amount)) OVER (ORDER BY date ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)::DOUBLE AS ma7
+             FROM sales WHERE ${filterClause(fruits)}
+             GROUP BY date ORDER BY date`,
+            [startISO, endISO, ...fruits],
+        );
+        return rows.map((r): DailyDatum => ({
+            date: toISODate(r.date),
+            rows: Number(r.rows),
+            total: Number(r.total),
+            items: Number(r.items),
+            ma7: Number(r.ma7),
+        }));
+    } catch (error) {
+        console.error('DB Worker: Daily aggregate failed:', error);
+        throw error;
+    }
+}
+
 expose({
     init,
     seedRandom,
@@ -215,4 +256,6 @@ expose({
     getStorageInfo,
     countRows,
     queryPaginated,
+    aggregateForChart,
+    aggregateByDate,
 } satisfies DbWorkerApi);
