@@ -4,108 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DuckDB WASM • Data Explorer</title>
-    <meta name="description" content="A sales data explorer running DuckDB entirely in the browser via WebAssembly.">
+    <meta name="description" content="Interactive sales data explorer running DuckDB entirely in the browser via WebAssembly, built with Lit web components.">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
     <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-<main class="scaffold">
-    <hgroup>
-        <h1>Data Explorer</h1>
-        <p class="subtitle">A SQL engine running in this tab.</p>
-    </hgroup>
-
-    <pre id="out" aria-live="polite">Starting…</pre>
-
-    <p class="note" id="summary"></p>
-
-    <section class="panel">
-        <h2>Totals by item</h2>
-        <table id="totals">
-            <thead>
-            <tr><th scope="col">Item</th><th scope="col">Total</th></tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-    </section>
-
-    <section class="panel">
-        <h2>Daily totals, with a 7-day trailing average</h2>
-        <table id="daily">
-            <thead>
-            <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Rows</th>
-                <th scope="col">Total</th>
-                <th scope="col">Items</th>
-                <th scope="col">7-day avg</th>
-            </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-        <p class="note" id="daily-note"></p>
-    </section>
-
-    <section class="panel" id="pivot-panel" hidden>
-        <h2>Item by month</h2>
-        <table id="pivot">
-            <thead><tr></tr></thead>
-            <tbody></tbody>
-        </table>
-    </section>
-
-    <section class="panel">
-        <h2>Transactions</h2>
-        <table id="rows">
-            <thead>
-            <tr>
-                <th scope="col"><button type="button" data-sort="date">Date</button></th>
-                <th scope="col"><button type="button" data-sort="item">Item</button></th>
-                <th scope="col"><button type="button" data-sort="amount">Amount</button></th>
-            </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-        <div class="pager">
-            <button type="button" id="prev">← Previous</button>
-            <span id="page-info" aria-live="polite"></span>
-            <button type="button" id="next">Next →</button>
-            <button type="button" id="view-toggle">Toggle summary view</button>
+<div class="app-container">
+    <header class="app-header">
+        <hgroup>
+            <h1>Data Explorer</h1>
+            <p class="subtitle">DuckDB + WASM</p>
+        </hgroup>
+        <div class="header-tools">
+            <db-status></db-status>
         </div>
-    </section>
+    </header>
 
-    <section class="panel">
-        <h2>SQL console</h2>
-        <p class="note">
-            The database is right here. Ask it anything — this is the same connection
-            every panel above runs on.
+    <main class="main-content">
+        <p class="page-intro">
+            Everything on this page runs in your browser. A DuckDB database — a real SQL engine
+            compiled to WebAssembly — holds 20,000 sales records in private browser storage (OPFS)
+            and answers every query locally.
         </p>
-        <label class="visually-hidden" for="sql">SQL to run</label>
-        <textarea id="sql" rows="4" spellcheck="false">SELECT item, COUNT(*) AS sales, SUM(amount) AS total
-FROM sales
-GROUP BY item
-ORDER BY total DESC;</textarea>
-        <div class="pager">
-            <button type="button" id="run">Run</button>
-            <button type="button" id="explain">EXPLAIN ANALYZE</button>
-            <span id="console-status" aria-live="polite"></span>
-        </div>
-        <table id="console-results">
-            <thead><tr></tr></thead>
-            <tbody></tbody>
-        </table>
-        <pre id="console-plan" hidden></pre>
-    </section>
-
-    <section class="panel">
-        <h2>The SQL behind each panel</h2>
-        <p class="note">
-            Every query above went through a prepared statement. This is the same SQL
-            with its parameters written back in, so you can read it.
-        </p>
-        <pre id="last-sql"></pre>
-    </section>
-</main>
+    </main>
+</div>
 
 <script type="module" src="./src/index.ts"></script>
 </body>
